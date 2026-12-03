@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CASA BELHADJ — Maison & Intérieur</title>
+  <meta name="description" content="CASA BELHADJ : mobilier, électroménager, cuisine et décoration. Un seul panier pour toute la maison.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="apple-touch-icon" href="images/logo-mark.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="shop">
+    <div id="announce" class="announce"></div>
+    <header class="site-header" id="siteHeader"></header>
+    <main id="view"></main>
+    <footer class="site-footer" id="siteFooter"></footer>
+  </div>
+
+  <div id="admin" hidden></div>
+
+  <div class="overlay" id="overlay"></div>
+  <aside class="drawer" id="drawer" aria-label="Panier"></aside>
+  <div id="modalRoot"></div>
+  <div class="toasts" id="toasts"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script src="admin.js"></script>
+  <script type="module" src="firebase.js"></script>
+</body>
+</html>

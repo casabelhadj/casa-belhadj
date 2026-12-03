@@ -1,0 +1,62 @@
+rules_version = '2';
+
+// CASA BELHADJ — règles de sécurité Firestore
+// À coller dans : Firebase → Firestore → onglet « Règles » → Publier
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Seuls les comptes administrateurs (leurs UID) peuvent gérer la boutique
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid in [
+          'fhAyzNXl2pf8ulJ9bcy99XgYLhj2',
+          'z3G3Go7EbsNpQucKJPGvmGEnpDT2'
+        ];
+    }
+
+    // Catalogue : lisible par tous les visiteurs, modifiable seulement par l'admin
+    match /settings/{id}   { allow read: if true; allow write: if isAdmin(); }
+    match /categories/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /products/{id}   { allow read: if true; allow write: if isAdmin(); }
+
+    // Compteur des numéros de commande (CB-1001, CB-1002…)
+    // Un visiteur peut seulement l'augmenter de 1 en passant commande.
+    match /counters/orders {
+      allow read: if true;
+      allow create: if isAdmin()
+        || (request.resource.data.keys().hasOnly(['next']) && request.resource.data.next == 1002);
+      allow update: if isAdmin()
+        || (request.resource.data.keys().hasOnly(['next'])
+            && request.resource.data.next == resource.data.next + 1);
+      allow delete: if isAdmin();
+    }
+
+    // Commandes : un visiteur peut en créer une (valide), seul l'admin peut les lire et les modifier
+    match /orders/{orderId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if isAdmin() || validNewOrder();
+
+      function validNewOrder() {
+        let d = request.resource.data;
+        return orderId.matches('CB-[0-9]+')
+          && d.id == orderId
+          && d.status == 'nouvelle'
+          && d.stockDeducted == false
+          && d.items is list && d.items.size() > 0 && d.items.size() <= 50
+          && d.total is number && d.total >= 0 && d.total < 1000000
+          && d.subtotal is number && d.shipping is number
+          && d.customer is map
+          && d.customer.name is string && d.customer.name.size() >= 2 && d.customer.name.size() <= 120
+          && d.customer.phone is string && d.customer.phone.size() >= 8 && d.customer.phone.size() <= 30
+          && d.customer.city is string && d.customer.city.size() <= 60
+          && d.customer.address is string && d.customer.address.size() <= 300
+          && d.note is string && d.note.size() <= 1000
+          && d.adminNote == ''
+          && d.date is string && d.date.size() <= 40;
+      }
+    }
+
+    // Tout le reste est interdit
+    match /{document=**} { allow read, write: if false; }
+  }
+}
