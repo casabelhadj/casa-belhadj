@@ -102,7 +102,33 @@
     c.textContent = n;
   }
   CB.onFire((fire) => {
-    FIRE = fire;
+    // Tant que Firebase est vide, on y envoie d'abord tout le catalogue : sinon la première
+    // modification échouerait (stock d'un article inexistant) ou laisserait un seul article en ligne.
+    let importing = null;
+    const ensureCatalog = () => {
+      if (!remoteEmpty) return Promise.resolve();
+      if (!importing) {
+        importing = (async () => {
+          const remote = await fire.loadCatalog(); // un autre admin l'a peut-être déjà importé
+          if (!remote.products.length) {
+            const d = db();
+            await fire.replaceAll({ settings: d.settings, categories: d.categories, products: d.products, nextOrder: 1001 });
+          }
+          remoteEmpty = false;
+        })().finally(() => { importing = null; });
+      }
+      return importing;
+    };
+    const afterImport = (fn) => async (...args) => { await ensureCatalog(); return fn(...args); };
+    FIRE = Object.assign(Object.create(fire), {
+      saveProduct: afterImport(fire.saveProduct),
+      deleteProduct: afterImport(fire.deleteProduct),
+      saveCategory: afterImport(fire.saveCategory),
+      saveSettings: afterImport(fire.saveSettings),
+      updateOrderAndStock: afterImport(fire.updateOrderAndStock),
+      importCatalog: ensureCatalog,
+      replaceAll: async (data, opts) => { await fire.replaceAll(data, opts); remoteEmpty = !data.products.length; }
+    });
     FIRE.onAuth((u) => {
       user = u;
       authReady = true;
@@ -481,8 +507,7 @@
         if (imp) imp.addEventListener('click', async () => {
           imp.disabled = true;
           imp.textContent = 'Import en cours…';
-          const ok = await write(FIRE.replaceAll({ settings: db().settings, categories: db().categories, products: db().products, nextOrder: 1001 }), 'Catalogue importé dans Firebase');
-          if (ok) remoteEmpty = false;
+          await write(FIRE.importCatalog(), 'Catalogue importé dans Firebase');
           refresh();
         });
       }
