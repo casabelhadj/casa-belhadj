@@ -219,6 +219,8 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
 .color-pick i { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .18); }
 .color-pick label:has(input:checked) { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
 .color-pick label:has(input:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
+.color-pick p { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+.color-pick p:empty { display: none; }
 .card-colors { display: flex; gap: 6px; margin-top: 8px; }
 .card-colors i, .line-color i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .2); flex-shrink: 0; }
 .line-color { display: flex; align-items: center; gap: 7px; font-size: 13px; margin-top: 2px; }

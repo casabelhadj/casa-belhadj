@@ -54,7 +54,7 @@
   const icon = (name) => `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${D.ICONS[name] || D.ICONS.box}</svg>`;
 
   /* ---------- Base de données locale ---------- */
-  const SEED_VERSION = 3; // à augmenter quand les articles de data.js changent
+  const SEED_VERSION = 4; // à augmenter quand les articles de data.js changent
   const DEMO_ID = /^p([1-9]|[12]\d|3[0-5])$/; // anciens articles de démonstration p1 à p35, supprimés
   // Les articles avec un « id » le gardent ; les autres sont numérotés p1, p2…
   function seedProducts() {
@@ -84,6 +84,8 @@
         if ((d.version || 1) < SEED_VERSION) {
           const known = new Set(d.products.map((p) => p.id));
           d.products = seedProducts().filter((p) => !/^p\d+$/.test(p.id) && !known.has(p.id)).concat(d.products.filter((p) => !DEMO_ID.test(p.id)));
+          // et on reprend les photos à jour des articles de départ (prix et stock conservés)
+          seedProducts().forEach((s) => { const p = d.products.find((x) => x.id === s.id); if (p) Object.assign(p, { image: s.image, gallery: s.gallery, colors: s.colors }); });
           d.version = SEED_VERSION;
         }
         return d;
@@ -145,6 +147,8 @@
   /* Couleurs d'un article : [{ name, hex, image }]. Sans « image », la photo principale est utilisée. */
   const colorsOf = (p) => (p && Array.isArray(p.colors) ? p.colors : []);
   const getColor = (p, name) => colorsOf(p).find((c) => c.name === name);
+  // Couleur pas encore photographiée : on dit quelle couleur est sur la photo
+  const photoNote = (p, color) => { const c = getColor(p, color); return c && c.shown ? `Photo du modèle en ${c.shown}. Vous recevrez le coloris ${c.name}.` : ''; };
   function visual(p, color) {
     const src = (getColor(p, color) || {}).image || p.image;
     if (src) return `<img src="${esc(src)}" alt="${esc(p.name + (color ? ' — ' + color : ''))}" loading="lazy">`;
@@ -609,6 +613,7 @@
           ${colors.length ? `<fieldset class="color-pick">
             <legend>Couleur : <b id="pColorName">${esc(pColor)}</b></legend>
             <div>${colors.map((c, i) => `<label title="${esc(c.name)}"><input type="radio" name="pcolor" value="${esc(c.name)}" ${i === 0 ? 'checked' : ''}><i style="background:${esc(c.hex)}"></i><span>${esc(c.name)}</span></label>`).join('')}</div>
+            <p id="pColorNote" aria-live="polite">${esc(photoNote(p, pColor))}</p>
           </fieldset>` : ''}
           <div class="stock-line">${stockTxt}</div>
           <div class="buy-row">
@@ -641,6 +646,7 @@
     $$('input[name="pcolor"]').forEach((inp) => inp.addEventListener('change', () => {
       pColor = inp.value;
       $('#pColorName').textContent = pColor;
+      $('#pColorNote').textContent = photoNote(p, pColor);
       if (thumbs[0]) thumbs[0].innerHTML = visual(p, pColor);
       show(visual(p, pColor), thumbs[0]);
     }));

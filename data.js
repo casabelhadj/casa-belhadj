@@ -75,16 +75,38 @@ window.CB_DATA = (function () {
     { cat: 'decoration', title: 'Les détails qui changent tout', text: 'Vases, bougies et objets choisis pour donner du caractère à chaque pièce.', image: 'images/slide-decoration.jpg' }
   ];
 
-  // Tables pliantes : 4 couleurs, une photo par couleur (images/table-<modele>-<couleur>.jpg)
-  const TABLE_COLORS = [['Noir', '#3A3A3C', 'noir'], ['Marron', '#6B4A38', 'marron'], ['Beige', '#D8C6A8', 'beige'], ['Blanc', '#F1F2EF', 'blanc']];
-  const tableColors = (model) => TABLE_COLORS.map(([name, hex, file], i) => ({ name, hex, image: i === 0 ? '' : `images/table-${model}-${file}.jpg` })); // Noir = photo principale
+  // Tables pliantes. Seulement de vraies photos : une couleur pas encore photographiée montre
+  // la photo d'une autre couleur (« shown » = couleur visible sur la photo) et la page le précise.
+  const HEX = { Noir: '#3A3A3C', Marron: '#6B4A38', Beige: '#D8C6A8', Blanc: '#F1F2EF' };
+  const color = (name, image, shown) => Object.assign({ name, hex: HEX[name], image: image || '' }, shown ? { shown } : {});
+  const onlyWhite = () => [color('Blanc'), color('Noir', '', 'Blanc'), color('Marron', '', 'Blanc'), color('Beige', '', 'Blanc')];
+  const table = (o) => Object.assign({ category: 'mobilier', price: 0, stock: 10, icon: 'table', featured: true }, o);
 
   const products = [
-    // Tables à manger pliantes
-    { id: 'table-ovale-bois', name: 'Table à manger pliante 140 × 80 cm + 6 chaises en bois', category: 'mobilier', price: 0, stock: 10, icon: 'table', featured: true, image: 'images/table-ovale-bois-noir.jpg', colors: tableColors('ovale-bois'), description: 'Table à manger ovale pliante de 140 × 80 cm avec 6 chaises à assise en bois. Plateau et assises en MDF stratifié effet marbre, structure en métal. La table se plie pour gagner de la place.' },
-    { id: 'table-ovale-capitonne', name: 'Table à manger pliante 140 × 80 cm + 6 chaises capitonnées', category: 'mobilier', price: 0, stock: 10, icon: 'table', featured: true, image: 'images/table-ovale-capitonne-noir.jpg', colors: tableColors('ovale-capitonne'), description: 'Table à manger ovale pliante de 140 × 80 cm avec 6 chaises à assise capitonnée. Plateau en MDF stratifié effet marbre, structure en métal. La table se plie pour gagner de la place.' },
-    { id: 'table-ronde-bois', name: 'Table à manger pliante ronde 90 cm + 4 chaises en bois', category: 'mobilier', price: 0, stock: 10, icon: 'table', featured: true, image: 'images/table-ronde-bois-noir.jpg', gallery: ['images/table-ronde-pliee.jpg'], colors: tableColors('ronde-bois'), description: 'Table à manger ronde pliante de 90 cm de diamètre avec 4 chaises à assise en bois. Plateau et assises en MDF stratifié effet marbre, structure en métal. La table se plie pour gagner de la place.' },
-    { id: 'table-ronde-capitonne', name: 'Table à manger pliante ronde 90 cm + 4 chaises capitonnées', category: 'mobilier', price: 0, stock: 10, icon: 'table', featured: true, image: 'images/table-ronde-capitonne-noir.jpg', gallery: ['images/table-ronde-pliee.jpg'], colors: tableColors('ronde-capitonne'), description: 'Table à manger ronde pliante de 90 cm de diamètre avec 4 chaises à assise capitonnée. Plateau en MDF stratifié effet marbre, structure en métal. La table se plie pour gagner de la place.' }
+    table({
+      id: 'table-ovale-bois', name: 'Table à manger pliante 140 × 80 cm + 6 chaises en bois',
+      image: 'images/table-ovale-bois-noir.jpg', gallery: ['images/chaise-bois.jpg'],
+      colors: [color('Noir'), color('Blanc', 'images/table-ovale-bois-blanc.jpg'), color('Marron', '', 'Noir'), color('Beige', 'images/table-ovale-bois-blanc.jpg', 'Blanc')],
+      description: 'Table à manger ovale pliante de 140 × 80 cm avec 6 chaises à assise en bois. Plateau et assises en MDF stratifié effet marbre, structure en métal. La table se plie pour gagner de la place.'
+    }),
+    table({
+      id: 'table-ovale-capitonne', name: 'Table à manger pliante 140 × 80 cm + 6 chaises capitonnées',
+      image: 'images/chaise-capitonnee.jpg', gallery: ['images/table-ovale-plateau.jpg', 'images/chaise-capitonnee-2.jpg'],
+      colors: onlyWhite(),
+      description: 'Table à manger ovale pliante de 140 × 80 cm avec 6 chaises à assise capitonnée. Plateau en MDF stratifié effet marbre, structure en métal. La table se plie pour gagner de la place.'
+    }),
+    table({
+      id: 'table-ronde-bois', name: 'Table à manger pliante ronde 90 cm + 4 chaises en bois',
+      image: 'images/table-ronde-bois-blanc.jpg', gallery: ['images/chaise-bois.jpg', 'images/table-ronde-pliee.jpg'],
+      colors: onlyWhite(),
+      description: 'Table à manger ronde pliante de 90 cm de diamètre avec 4 chaises à assise en bois. Plateau et assises en MDF stratifié effet marbre, structure en métal. La table se plie pour gagner de la place.'
+    }),
+    table({
+      id: 'table-ronde-capitonne', name: 'Table à manger pliante ronde 90 cm + 4 chaises capitonnées',
+      image: 'images/table-ronde-capitonne-blanc.jpg', gallery: ['images/chaise-capitonnee.jpg', 'images/table-ronde-pliee.jpg'],
+      colors: onlyWhite(),
+      description: 'Table à manger ronde pliante de 90 cm de diamètre avec 4 chaises à assise capitonnée. Plateau en MDF stratifié effet marbre, structure en métal. La table se plie pour gagner de la place.'
+    })
   ];
 
   const DEFAULT_SETTINGS = {
