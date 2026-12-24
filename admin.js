@@ -1054,7 +1054,7 @@
           <div class="panel-head" style="margin:26px 0 10px"><h3 style="color:var(--danger)">Zone sensible</h3></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-ghost btn-sm" id="clearOrders">${ui('trash')} Supprimer toutes les commandes</button>
-            <button class="btn btn-ghost btn-sm" id="resetAll">${ui('alert')} Réinitialiser le catalogue de démo</button>
+            <button class="btn btn-ghost btn-sm" id="resetAll">${ui('alert')} Réinitialiser le catalogue de départ</button>
           </div>
         </div>
       </div>`,
@@ -1108,7 +1108,7 @@
           await write(FIRE.deleteOrders(ORDERS.map((o) => o.id)), 'Commandes supprimées');
         });
         $('#resetAll').addEventListener('click', async () => {
-          if (!(await confirmBox('Remettre le catalogue de démonstration ? Vos articles et catégories actuels seront remplacés (les commandes et paramètres sont conservés).', { okText: 'Réinitialiser' }))) return;
+          if (!(await confirmBox('Remettre le catalogue de départ ? Vos articles et catégories actuels seront remplacés (les commandes et paramètres sont conservés).', { okText: 'Réinitialiser' }))) return;
           const fresh = CB.seed(db().settings);
           if (await write(FIRE.replaceAll({ settings: fresh.settings, categories: fresh.categories, products: fresh.products }), 'Catalogue réinitialisé')) {
             CB.setDB(Object.assign(db(), { categories: fresh.categories, products: fresh.products }));

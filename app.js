@@ -54,12 +54,19 @@
   const icon = (name) => `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${D.ICONS[name] || D.ICONS.box}</svg>`;
 
   /* ---------- Base de données locale ---------- */
+  const SEED_VERSION = 3; // à augmenter quand les articles de data.js changent
+  const DEMO_ID = /^p([1-9]|[12]\d|3[0-5])$/; // anciens articles de démonstration p1 à p35, supprimés
+  // Les articles avec un « id » le gardent ; les autres sont numérotés p1, p2…
+  function seedProducts() {
+    let n = 0;
+    return D.SEED.products.map((p, i) => Object.assign({ oldPrice: 0, image: '', featured: false, active: true, createdAt: Date.now() - i * 36e5 }, clone(p), { id: p.id || 'p' + (++n) }));
+  }
   function seed(keepSettings) {
     return {
-      version: 1,
+      version: SEED_VERSION,
       settings: Object.assign({}, D.DEFAULT_SETTINGS, keepSettings || {}),
       categories: clone(D.SEED.categories),
-      products: D.SEED.products.map((p, i) => Object.assign({ id: 'p' + (i + 1), oldPrice: 0, image: '', featured: false, active: true, createdAt: Date.now() - i * 36e5 }, p)),
+      products: seedProducts(),
       orders: [],
       nextOrder: 1001
     };
@@ -73,6 +80,12 @@
         d.orders = []; // les commandes vivent dans Firestore, jamais dans le navigateur
         d.nextOrder = d.nextOrder || 1001;
         delete d.settings.adminHash;
+        // Ancienne copie : on ajoute les nouveaux articles en tête et on retire ceux de démonstration
+        if ((d.version || 1) < SEED_VERSION) {
+          const known = new Set(d.products.map((p) => p.id));
+          d.products = seedProducts().filter((p) => !/^p\d+$/.test(p.id) && !known.has(p.id)).concat(d.products.filter((p) => !DEMO_ID.test(p.id)));
+          d.version = SEED_VERSION;
+        }
         return d;
       }
     } catch (e) { /* données corrompues : on repart des données de départ */ }
@@ -129,8 +142,12 @@
     if (withTime) { o.hour = '2-digit'; o.minute = '2-digit'; }
     return new Date(iso).toLocaleString('fr-FR', o);
   }
-  function visual(p) {
-    if (p.image) return `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">`;
+  /* Couleurs d'un article : [{ name, hex, image }]. Sans « image », la photo principale est utilisée. */
+  const colorsOf = (p) => (p && Array.isArray(p.colors) ? p.colors : []);
+  const getColor = (p, name) => colorsOf(p).find((c) => c.name === name);
+  function visual(p, color) {
+    const src = (getColor(p, color) || {}).image || p.image;
+    if (src) return `<img src="${esc(src)}" alt="${esc(p.name + (color ? ' — ' + color : ''))}" loading="lazy">`;
     const cat = getCat(p.category);
     const tint = (cat && cat.tint) || '#F1EEE8';
     return `<div class="ph" style="background:${esc(tint)}">${icon(p.icon || (cat && cat.icon))}</div>`;
@@ -213,7 +230,16 @@
   /* ---------- Panier ---------- */
   let cart = (() => { try { const c = JSON.parse(localStorage.getItem(CART_KEY)); return Array.isArray(c) ? c : []; } catch (e) { return []; } })();
   function saveCart() { localStorage.setItem(CART_KEY, JSON.stringify(cart)); updateBadge(true); }
-  function cartLines() { return cart.map((l) => ({ id: l.id, qty: l.qty, p: getProd(l.id) })).filter((l) => l.p && l.p.active !== false); }
+  // Une ligne = un article dans une couleur. Clé : « id » ou « id|couleur ».
+  const lineKey = (id, color) => (color ? id + '|' + color : id);
+  const findLine = (key) => cart.find((x) => lineKey(x.id, x.color) === key);
+  const lineName = (l) => l.p.name + (l.color ? ' — ' + l.color : '');
+  function cartLines() {
+    return cart.map((l) => ({ id: l.id, color: l.color || '', key: lineKey(l.id, l.color), qty: l.qty, p: getProd(l.id) }))
+      .filter((l) => l.p && l.p.active !== false && (colorsOf(l.p).length ? getColor(l.p, l.color) : !l.color));
+  }
+  // Le stock est commun à toutes les couleurs d'un article
+  const qtyOf = (id) => cartLines().reduce((s, l) => s + (l.id === id ? l.qty : 0), 0);
   function cartCount() { return cartLines().reduce((s, l) => s + l.qty, 0); }
   function cartTotals() {
     const sub = cartLines().reduce((s, l) => s + l.p.price * l.qty, 0);
@@ -222,26 +248,28 @@
     const ship = sub === 0 ? 0 : (free > 0 && sub >= free ? 0 : Number(st.shippingFee) || 0);
     return { sub, ship, total: sub + ship };
   }
-  function addToCart(id, qty = 1) {
+  function addToCart(id, qty = 1, color = '') {
     const p = getProd(id);
     if (!p) return;
     if (p.stock <= 0) return toast('Cet article est en rupture de stock', 'error');
-    const line = cart.find((x) => x.id === id);
-    const cur = line ? line.qty : 0;
-    const next = Math.min(cur + qty, p.stock);
-    if (next === cur) return toast('Quantité maximale disponible atteinte', 'error');
-    if (line) line.qty = next; else cart.push({ id, qty: next });
+    // Article en plusieurs couleurs : le client choisit d'abord sur la fiche
+    if (colorsOf(p).length && !getColor(p, color)) { location.hash = '#/p/' + encodeURIComponent(id); return; }
+    const add = Math.min(qty, p.stock - qtyOf(id));
+    if (add <= 0) return toast('Quantité maximale disponible atteinte', 'error');
+    const line = findLine(lineKey(id, color));
+    if (line) line.qty += add; else cart.push(color ? { id, color, qty: add } : { id, qty: add });
     saveCart();
     renderDrawer();
     openDrawer();
   }
-  function setQty(id, q) {
-    const p = getProd(id);
-    const line = cart.find((x) => x.id === id);
+  function setQty(key, q) {
+    const line = findLine(key);
     if (!line) return;
-    if (p && q > p.stock) { toast('Stock disponible : ' + p.stock, 'error'); q = p.stock; }
+    const p = getProd(line.id);
+    const max = p ? p.stock - (qtyOf(line.id) - line.qty) : q;
+    if (q > line.qty && q > max) { toast('Stock disponible : ' + p.stock, 'error'); q = max; }
     q = Math.max(0, q);
-    if (q === 0) cart = cart.filter((x) => x.id !== id); else line.qty = q;
+    if (q === 0) cart = cart.filter((x) => x !== line); else line.qty = q;
     saveCart();
     renderDrawer();
     const r = currentRoute();
@@ -268,14 +296,15 @@
 
   function lineHTML(l) {
     return `<div class="line">
-      <a href="#/p/${esc(l.p.id)}" class="line-media">${visual(l.p)}</a>
+      <a href="#/p/${esc(l.p.id)}" class="line-media">${visual(l.p, l.color)}</a>
       <div>
         <span class="line-cat">${esc(catName(l.p.category))}</span>
         <a href="#/p/${esc(l.p.id)}" class="line-name">${esc(l.p.name)}</a>
+        ${l.color ? `<div class="line-color"><i style="background:${esc(getColor(l.p, l.color).hex)}"></i>${esc(l.color)}</div>` : ''}
         <div class="line-unit">${money(l.p.price)} / unité</div>
         <div class="line-ctrl">
-          <div class="qty sm"><button data-qty="${esc(l.p.id)}" data-d="-1" aria-label="Diminuer">−</button><span>${l.qty}</span><button data-qty="${esc(l.p.id)}" data-d="1" aria-label="Augmenter">+</button></div>
-          <button class="link" data-remove="${esc(l.p.id)}">Retirer</button>
+          <div class="qty sm"><button data-qty="${esc(l.key)}" data-d="-1" aria-label="Diminuer">−</button><span>${l.qty}</span><button data-qty="${esc(l.key)}" data-d="1" aria-label="Augmenter">+</button></div>
+          <button class="link" data-remove="${esc(l.key)}">Retirer</button>
         </div>
       </div>
       <div class="line-total">${money(l.p.price * l.qty)}</div>
@@ -370,9 +399,10 @@
       <div class="card-body">
         <span class="card-cat">${esc(catName(p.category))}</span>
         <a href="#/p/${esc(p.id)}" class="card-title">${esc(p.name)}</a>
+        ${colorsOf(p).length ? `<div class="card-colors" aria-label="Couleurs : ${esc(colorsOf(p).map((c) => c.name).join(', '))}">${colorsOf(p).map((c) => `<i style="background:${esc(c.hex)}" title="${esc(c.name)}"></i>`).join('')}</div>` : ''}
         <div class="card-foot">
           <div class="price">${money(p.price)}${sale ? `<span class="old">${money(p.oldPrice)}</span>` : ''}</div>
-          <button class="add-btn" data-add="${esc(p.id)}" ${out ? 'disabled' : ''} aria-label="Ajouter au panier" title="Ajouter au panier">${ui('plus')}</button>
+          <button class="add-btn" data-add="${esc(p.id)}" ${out ? 'disabled' : ''} aria-label="${colorsOf(p).length ? 'Choisir la couleur' : 'Ajouter au panier'}" title="${colorsOf(p).length ? 'Choisir la couleur' : 'Ajouter au panier'}">${ui('plus')}</button>
         </div>
       </div>
     </article>`;
@@ -515,7 +545,7 @@
       </div>
       ${catChips(c.id)}
       <div class="toolbar-shop"><span class="muted">${list.length} article${list.length > 1 ? 's' : ''}</span>${sortSelect()}</div>
-      <div id="listing">${gridHTML(sortList(list))}</div>
+      <div id="listing">${list.length ? gridHTML(sortList(list)) : `<div class="empty"><h3>Bientôt disponible</h3><p>De nouveaux articles arrivent dans cet univers.</p></div>`}</div>
     </div>`;
   }
   function mountCategory(id) {
@@ -546,12 +576,16 @@
   }
 
   let pq = 1;
+  let pColor = '';
   function viewProduct(id) {
     const p = getProd(id);
     if (!p || p.active === false) return view404();
     const c = getCat(p.category);
     setActiveNav(p.category);
     pq = 1;
+    const colors = colorsOf(p);
+    pColor = colors.length ? colors[0].name : '';
+    const extra = Array.isArray(p.gallery) ? p.gallery : [];
     const sale = p.oldPrice && p.oldPrice > p.price;
     const stockTxt = p.stock <= 0 ? '<span class="dot out"></span>Rupture de stock'
       : p.stock <= 3 ? `<span class="dot low"></span>Plus que ${p.stock} en stock`
@@ -560,12 +594,22 @@
     return `<div class="wrap">
       <div class="crumbs" style="margin-top:28px"><a href="#/">Accueil</a><span>/</span><a href="#/c/${esc(p.category)}">${esc(c ? c.name : '')}</a><span>/</span><span>${esc(p.name)}</span></div>
       <div class="product">
-        <div class="product-media">${visual(p)}</div>
+        <div class="product-photos">
+          <div class="product-media" id="pMedia">${visual(p, pColor)}</div>
+          ${extra.length ? `<div class="thumbs">
+            <button type="button" class="active" data-photo="" aria-label="Photo de la couleur choisie">${visual(p, pColor)}</button>
+            ${extra.map((src, i) => `<button type="button" data-photo="${esc(src)}" aria-label="Autre photo ${i + 1}"><img src="${esc(src)}" alt=""></button>`).join('')}
+          </div>` : ''}
+        </div>
         <div class="product-info">
           <span class="card-cat">${esc(catName(p.category))}</span>
           <h1>${esc(p.name)}</h1>
           <div class="price">${money(p.price)}${sale ? `<span class="old">${money(p.oldPrice)}</span>` : ''}</div>
           <p class="product-desc">${esc(p.description || '')}</p>
+          ${colors.length ? `<fieldset class="color-pick">
+            <legend>Couleur : <b id="pColorName">${esc(pColor)}</b></legend>
+            <div>${colors.map((c, i) => `<label title="${esc(c.name)}"><input type="radio" name="pcolor" value="${esc(c.name)}" ${i === 0 ? 'checked' : ''}><i style="background:${esc(c.hex)}"></i><span>${esc(c.name)}</span></label>`).join('')}</div>
+          </fieldset>` : ''}
           <div class="stock-line">${stockTxt}</div>
           <div class="buy-row">
             <div class="qty"><button id="pqMinus" aria-label="Diminuer">−</button><span id="pqVal">1</span><button id="pqPlus" aria-label="Augmenter">+</button></div>
@@ -587,7 +631,20 @@
     const upd = () => { $('#pqVal').textContent = pq; };
     $('#pqMinus').addEventListener('click', () => { pq = Math.max(1, pq - 1); upd(); });
     $('#pqPlus').addEventListener('click', () => { pq = Math.min(Math.max(1, p.stock), pq + 1); upd(); });
-    $('#pAdd').addEventListener('click', () => addToCart(p.id, pq));
+    $('#pAdd').addEventListener('click', () => addToCart(p.id, pq, pColor));
+    const thumbs = $$('.thumbs [data-photo]');
+    const show = (html, btn) => {
+      $('#pMedia').innerHTML = html;
+      thumbs.forEach((b) => b.classList.toggle('active', b === btn));
+    };
+    thumbs.forEach((b) => b.addEventListener('click', () => show(b.dataset.photo ? `<img src="${esc(b.dataset.photo)}" alt="${esc(p.name)}">` : visual(p, pColor), b)));
+    $$('input[name="pcolor"]').forEach((inp) => inp.addEventListener('change', () => {
+      pColor = inp.value;
+      $('#pColorName').textContent = pColor;
+      if (thumbs[0]) thumbs[0].innerHTML = visual(p, pColor);
+      show(visual(p, pColor), thumbs[0]);
+    }));
+    colorsOf(p).forEach((c) => { if (c.image) new Image().src = c.image; }); // changement de couleur sans attente
   }
 
   function summaryHTML(withButton) {
@@ -597,7 +654,7 @@
     return `<div class="box summary">
       <h3>Récapitulatif</h3>
       ${cats.length > 1 ? `<div class="mix-note">${cats.map((c) => `<span class="pill-cat">${esc(catName(c))}</span>`).join('')}</div>` : ''}
-      ${!withButton ? `<div class="mini-lines">${lines.map((l) => `<div class="mini-line"><span>${l.qty} × ${esc(l.p.name)}</span><span>${money(l.p.price * l.qty)}</span></div>`).join('')}</div>` : ''}
+      ${!withButton ? `<div class="mini-lines">${lines.map((l) => `<div class="mini-line"><span>${l.qty} × ${esc(lineName(l))}</span><span>${money(l.p.price * l.qty)}</span></div>`).join('')}</div>` : ''}
       <div class="sum-row"><span>Sous-total</span><span>${money(t.sub)}</span></div>
       <div class="sum-row"><span>Livraison</span><span>${t.ship ? money(t.ship) : 'Offerte'}</span></div>
       ${freeShipHTML(t.sub)}
@@ -689,7 +746,7 @@
 
       const lines = cartLines();
       for (const l of lines) {
-        if (l.qty > l.p.stock) { toast(`Stock insuffisant pour « ${l.p.name} » (disponible : ${l.p.stock})`, 'error'); return; }
+        if (qtyOf(l.id) > l.p.stock) { toast(`Stock insuffisant pour « ${l.p.name} » (disponible : ${l.p.stock})`, 'error'); return; }
       }
       if (!FIRE) return toast('Connexion en cours… réessayez dans un instant.', 'error');
       const t = cartTotals();
@@ -698,7 +755,7 @@
         date: now,
         customer: { name: v.name, phone: v.phone, city: v.city, email: v.email, address: v.address },
         note: v.note,
-        items: lines.map((l) => ({ id: l.p.id, name: l.p.name, category: l.p.category, price: l.p.price, qty: l.qty })),
+        items: lines.map((l) => ({ id: l.p.id, name: lineName(l), color: l.color, category: l.p.category, price: l.p.price, qty: l.qty })),
         subtotal: t.sub, shipping: t.ship, total: t.total,
         payment: 'Paiement à la livraison',
         status: 'nouvelle',
@@ -815,8 +872,8 @@
     if (!t) return;
     if (t.hasAttribute('data-add')) { e.preventDefault(); addToCart(t.dataset.add, 1); }
     else if (t.hasAttribute('data-qty')) {
-      const l = cart.find((x) => x.id === t.dataset.qty);
-      if (l) setQty(l.id, l.qty + Number(t.dataset.d));
+      const l = findLine(t.dataset.qty);
+      if (l) setQty(t.dataset.qty, l.qty + Number(t.dataset.d));
     }
     else if (t.hasAttribute('data-remove')) setQty(t.dataset.remove, 0);
     else if (t.hasAttribute('data-open-cart')) openDrawer();

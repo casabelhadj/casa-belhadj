@@ -75,49 +75,16 @@ window.CB_DATA = (function () {
     { cat: 'decoration', title: 'Les détails qui changent tout', text: 'Vases, bougies et objets choisis pour donner du caractère à chaque pièce.', image: 'images/slide-decoration.jpg' }
   ];
 
+  // Tables pliantes : 4 couleurs, une photo par couleur (images/table-<modele>-<couleur>.jpg)
+  const TABLE_COLORS = [['Noir', '#3A3A3C', 'noir'], ['Marron', '#6B4A38', 'marron'], ['Beige', '#D8C6A8', 'beige'], ['Blanc', '#F1F2EF', 'blanc']];
+  const tableColors = (model) => TABLE_COLORS.map(([name, hex, file], i) => ({ name, hex, image: i === 0 ? '' : `images/table-${model}-${file}.jpg` })); // Noir = photo principale
+
   const products = [
-    // Mobilier
-    { name: 'Canapé 3 places « Lina »', category: 'mobilier', price: 1890, oldPrice: 2190, stock: 6, icon: 'sofa', featured: true, description: 'Canapé trois places en tissu bouclé écru, assise profonde et pieds en bois massif. Dimensions : 220 × 92 × 80 cm.' },
-    { name: 'Fauteuil « Oslo »', category: 'mobilier', price: 690, stock: 10, icon: 'armchair', description: 'Fauteuil enveloppant en lin lavé, structure en hêtre. Parfait pour un coin lecture.' },
-    { name: 'Table à manger en chêne', category: 'mobilier', price: 1250, stock: 4, icon: 'table', featured: true, description: 'Table rectangulaire en chêne massif huilé, 6 personnes. 180 × 90 × 75 cm.' },
-    { name: 'Chaises « Nora » (lot de 2)', category: 'mobilier', price: 420, stock: 15, icon: 'chair', description: 'Chaises en bois clair et assise tressée, légères et robustes.' },
-    { name: 'Lit double 160 × 200', category: 'mobilier', price: 1590, stock: 5, icon: 'bed', description: 'Lit avec tête de lit capitonnée et sommier à lattes inclus. Matelas non fourni.' },
-    { name: 'Armoire 3 portes', category: 'mobilier', price: 1450, stock: 3, icon: 'wardrobe', description: 'Armoire en finition chêne clair avec penderie et étagères. 150 × 58 × 200 cm.' },
-    { name: 'Commode 4 tiroirs', category: 'mobilier', price: 590, stock: 8, icon: 'dresser', description: 'Commode aux lignes épurées, tiroirs à fermeture douce.' },
-    { name: 'Bibliothèque murale', category: 'mobilier', price: 540, stock: 7, icon: 'shelf', description: 'Bibliothèque ouverte à 3 niveaux, métal noir mat et bois.' },
-    { name: 'Table basse ronde', category: 'mobilier', price: 380, oldPrice: 450, stock: 12, icon: 'coffeetable', description: 'Table basse ronde en bois, plateau de 80 cm de diamètre.' },
-
-    // Électroménager
-    { name: 'Réfrigérateur combiné 450 L', category: 'electromenager', price: 2490, oldPrice: 2790, stock: 5, icon: 'fridge', featured: true, description: 'Réfrigérateur No Frost, classe A+, finition inox. Garantie 2 ans.' },
-    { name: 'Lave-linge 8 kg', category: 'electromenager', price: 1690, stock: 6, icon: 'washer', description: 'Lave-linge frontal 1400 tr/min, 15 programmes, moteur silencieux.' },
-    { name: 'Lave-vaisselle 12 couverts', category: 'electromenager', price: 1490, stock: 4, icon: 'dishwasher', description: 'Lave-vaisselle pose libre, 6 programmes dont éco et rapide.' },
-    { name: 'Four électrique 60 L', category: 'electromenager', price: 890, stock: 9, icon: 'oven', description: 'Four à chaleur tournante avec minuterie et 2 grilles.' },
-    { name: 'Cuisinière 4 feux', category: 'electromenager', price: 1150, stock: 5, icon: 'stove', description: 'Cuisinière à gaz 4 feux avec four, sécurité thermocouple.' },
-    { name: 'Micro-ondes 25 L', category: 'electromenager', price: 349, stock: 14, icon: 'microwave', description: 'Micro-ondes avec fonction grill, 900 W, plateau de 31,5 cm.' },
-    { name: 'Téléviseur 55" 4K', category: 'electromenager', price: 1990, stock: 3, icon: 'tv', featured: true, description: 'Smart TV 4K UHD, HDR, Wi-Fi et applications intégrées.' },
-    { name: 'Climatiseur 12 000 BTU', category: 'electromenager', price: 1590, stock: 7, icon: 'aircon', description: 'Climatiseur réversible chaud/froid, Inverter, classe A++.' },
-
-    // Cuisine
-    { name: 'Batterie de cuisine 10 pièces', category: 'cuisine', price: 459, oldPrice: 520, stock: 11, icon: 'pot', featured: true, description: 'Casseroles et faitouts en inox, compatibles tous feux dont induction.' },
-    { name: 'Poêle antiadhésive 28 cm', category: 'cuisine', price: 89, stock: 30, icon: 'pan', description: 'Revêtement antiadhésif sans PFOA, poignée ergonomique.' },
-    { name: 'Bloc de 6 couteaux', category: 'cuisine', price: 199, stock: 13, icon: 'knives', description: 'Couteaux en acier inoxydable avec bloc en bois d’acacia.' },
-    { name: 'Service de table 18 pièces', category: 'cuisine', price: 289, stock: 10, icon: 'plates', description: 'Assiettes plates, creuses et à dessert en grès émaillé blanc cassé.' },
-    { name: 'Verres à eau (lot de 6)', category: 'cuisine', price: 59, stock: 40, icon: 'glasses', description: 'Verres en verre trempé, 30 cl, passent au lave-vaisselle.' },
-    { name: 'Blender 1,5 L', category: 'cuisine', price: 249, stock: 9, icon: 'blender', description: 'Blender 800 W avec bol en verre et 5 vitesses.' },
-    { name: 'Machine à café expresso', category: 'cuisine', price: 590, oldPrice: 690, stock: 6, icon: 'coffee', featured: true, description: 'Machine expresso 15 bars avec buse vapeur pour cappuccino.' },
-    { name: 'Bouilloire inox 1,7 L', category: 'cuisine', price: 119, stock: 18, icon: 'kettle', description: 'Bouilloire électrique sans fil, arrêt automatique.' },
-    { name: 'Mugs en grès (lot de 4)', category: 'cuisine', price: 75, stock: 22, icon: 'mug', description: 'Mugs artisanaux en grès, 35 cl, teintes naturelles.' },
-
-    // Décoration
-    { name: 'Vase en céramique', category: 'decoration', price: 79, stock: 20, icon: 'vase', featured: true, description: 'Vase fait main en céramique mate, hauteur 30 cm.' },
-    { name: 'Lampe à poser en lin', category: 'decoration', price: 165, stock: 12, icon: 'lamp', description: 'Abat-jour en lin naturel et pied en bois, ampoule E27.' },
-    { name: 'Miroir ovale doré', category: 'decoration', price: 245, stock: 8, icon: 'mirror', description: 'Miroir mural ovale avec cadre en métal doré, 50 × 70 cm.' },
-    { name: 'Coussins en lin (lot de 2)', category: 'decoration', price: 89, stock: 25, icon: 'cushion', description: 'Housses en lin lavé avec garnissage, 45 × 45 cm.' },
-    { name: 'Cadres photo (lot de 3)', category: 'decoration', price: 69, stock: 16, icon: 'frame', description: 'Cadres en bois clair, formats 13×18, 20×25 et 30×40.' },
-    { name: 'Bougie parfumée', category: 'decoration', price: 45, stock: 35, icon: 'candle', description: 'Cire végétale, parfum fleur d’oranger, 40 heures de combustion.' },
-    { name: 'Tapis berbère 160 × 230', category: 'decoration', price: 690, oldPrice: 790, stock: 4, icon: 'rug', featured: true, description: 'Tapis tissé à motifs géométriques, laine et coton.' },
-    { name: 'Horloge murale', category: 'decoration', price: 129, stock: 10, icon: 'clock', description: 'Horloge silencieuse au design minimaliste, diamètre 40 cm.' },
-    { name: 'Plante artificielle', category: 'decoration', price: 149, stock: 9, icon: 'plant', description: 'Olivier artificiel de 90 cm avec pot en ciment.' }
+    // Tables à manger pliantes
+    { id: 'table-ovale-bois', name: 'Table à manger pliante 140 × 80 cm + 6 chaises en bois', category: 'mobilier', price: 0, stock: 10, icon: 'table', featured: true, image: 'images/table-ovale-bois-noir.jpg', colors: tableColors('ovale-bois'), description: 'Table à manger ovale pliante de 140 × 80 cm avec 6 chaises à assise en bois. Plateau et assises en MDF stratifié effet marbre, structure en métal. La table se plie pour gagner de la place.' },
+    { id: 'table-ovale-capitonne', name: 'Table à manger pliante 140 × 80 cm + 6 chaises capitonnées', category: 'mobilier', price: 0, stock: 10, icon: 'table', featured: true, image: 'images/table-ovale-capitonne-noir.jpg', colors: tableColors('ovale-capitonne'), description: 'Table à manger ovale pliante de 140 × 80 cm avec 6 chaises à assise capitonnée. Plateau en MDF stratifié effet marbre, structure en métal. La table se plie pour gagner de la place.' },
+    { id: 'table-ronde-bois', name: 'Table à manger pliante ronde 90 cm + 4 chaises en bois', category: 'mobilier', price: 0, stock: 10, icon: 'table', featured: true, image: 'images/table-ronde-bois-noir.jpg', gallery: ['images/table-ronde-pliee.jpg'], colors: tableColors('ronde-bois'), description: 'Table à manger ronde pliante de 90 cm de diamètre avec 4 chaises à assise en bois. Plateau et assises en MDF stratifié effet marbre, structure en métal. La table se plie pour gagner de la place.' },
+    { id: 'table-ronde-capitonne', name: 'Table à manger pliante ronde 90 cm + 4 chaises capitonnées', category: 'mobilier', price: 0, stock: 10, icon: 'table', featured: true, image: 'images/table-ronde-capitonne-noir.jpg', gallery: ['images/table-ronde-pliee.jpg'], colors: tableColors('ronde-capitonne'), description: 'Table à manger ronde pliante de 90 cm de diamètre avec 4 chaises à assise capitonnée. Plateau en MDF stratifié effet marbre, structure en métal. La table se plie pour gagner de la place.' }
   ];
 
   const DEFAULT_SETTINGS = {
