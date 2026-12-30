@@ -417,7 +417,7 @@
   const perksHTML = () => `<section class="wrap perks">
       <div class="perk">${ui('truck')}<div><b>Livraison à domicile</b><span>Partout dans le pays</span></div></div>
       <div class="perk">${ui('cash')}<div><b>Paiement à la livraison</b><span>Payez à la réception</span></div></div>
-      <div class="perk">${ui('shield')}<div><b>Garantie qualité</b><span>Produits vérifiés</span></div></div>
+      <div class="perk">${ui('shield')}<div><b>Vérifiez avant de payer</b><span>Ouvrez votre colis à la réception</span></div></div>
       <div class="perk">${ui('chat')}<div><b>Service client</b><span>À votre écoute 7j/7</span></div></div>
     </section>`;
   function catChips(active) {
@@ -625,6 +625,7 @@
           <div class="perk-list">
             <div>${ui('truck')} Livraison à domicile${Number(DB.settings.freeShippingFrom) > 0 ? ` — offerte dès ${money(DB.settings.freeShippingFrom)}` : ''}</div>
             <div>${ui('cash')} Paiement à la livraison</div>
+            <div>${ui('shield')} Ouvrez et vérifiez votre colis avant de payer</div>
             <div>${ui('bag')} Ajoutez aussi des articles d'autres univers au même panier</div>
           </div>
         </div>
@@ -714,7 +715,7 @@
           <div class="field"><label for="f-address">Adresse de livraison *</label><input class="input" id="f-address" name="address" autocomplete="street-address" value="${esc(c.address)}"><span class="err"></span></div>
           <div class="field"><label for="f-note">Remarque (facultatif)</label><textarea class="input" id="f-note" name="note" placeholder="Étage, horaires de livraison, précisions…"></textarea></div>
           <h3 class="form-title">Paiement</h3>
-          <div class="pay-option">${ui('cash')}<div><b>Paiement à la livraison</b><small>Vous payez en espèces à la réception de votre commande.</small></div></div>
+          <div class="pay-option">${ui('cash')}<div><b>Paiement à la livraison</b><small>Vous payez en espèces à la réception de votre commande. Vous pouvez ouvrir et vérifier le colis avant de payer.</small></div></div>
           <button class="btn btn-block" style="margin-top:16px" id="placeOrder">Confirmer la commande · ${money(cartTotals().total)}</button>
         </form>
         ${summaryHTML(false)}
