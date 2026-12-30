@@ -778,6 +778,7 @@
       btn.textContent = 'Envoi de la commande…';
       try {
         const id = await FIRE.placeOrder(order);
+        notifyOwner(Object.assign({ id }, order));
         if (PIXEL) PIXEL.trackItems('Purchase', order.items, order.total, { eventID: id });
         // Gardé seulement pour la page de remerciement de ce client
         sessionStorage.setItem('casa_belhadj_last_order', JSON.stringify(Object.assign({ id }, order)));
@@ -793,6 +794,13 @@
         toast("La commande n'a pas pu être envoyée. Vérifiez votre connexion et réessayez.", 'error');
       }
     });
+  }
+
+  // Prévient le gérant par e-mail (script Google privé). Un échec ici ne bloque jamais la commande.
+  function notifyOwner(order) {
+    if (!D.NOTIFY_URL) return;
+    fetch(D.NOTIFY_URL, { method: 'POST', mode: 'no-cors', keepalive: true, body: JSON.stringify(order) })
+      .catch((e) => console.warn('Notification non envoyée', e));
   }
 
   function whatsappOrderLink(o) {

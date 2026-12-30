@@ -32,3 +32,9 @@ puis ouvrir http://localhost:5173
 ## Administrateurs
 Les comptes autorisés sont listés par leur UID dans `firebase.js` **et** dans `firestore.rules`.
 Après une modification de `firestore.rules`, la recopier dans Firebase et cliquer sur **Publier**.
+
+## Alerte de nouvelle commande
+
+Chaque commande est envoyée au script Google du gérant (`notification.gs`, adresse `NOTIFY_URL` dans `data.js`).
+Le script envoie un e-mail avec le client et les articles, puis tente une alerte ntfy (parfois refusée par ntfy).
+Modifier `notification.gs` ici ne suffit pas : il faut aussi le recoller dans script.google.com, puis Déployer → Gérer les déploiements → Nouvelle version.

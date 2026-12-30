@@ -124,5 +124,8 @@ window.CB_DATA = (function () {
     adminHash: ''
   };
 
-  return { ICONS, ICON_LABELS, CATEGORY_PHOTOS, SLIDES, SEED: { categories, products }, DEFAULT_SETTINGS };
+  // E-mail au gérant à chaque commande : adresse du script Google (voir notification.gs). Vide = désactivé.
+  const NOTIFY_URL = 'https://script.google.com/macros/s/AKfycbyFoFAwnQmP8S8b9RCcWXjH6TsANPWSQYEtjqAaIs1iHI3WWeCQgFTu-KIJRmE9XtbU/exec';
+
+  return { NOTIFY_URL, ICONS, ICON_LABELS, CATEGORY_PHOTOS, SLIDES, SEED: { categories, products }, DEFAULT_SETTINGS };
 })();
