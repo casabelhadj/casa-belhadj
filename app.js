@@ -233,6 +233,7 @@
 
   /* ---------- Panier ---------- */
   let cart = (() => { try { const c = JSON.parse(localStorage.getItem(CART_KEY)); return Array.isArray(c) ? c : []; } catch (e) { return []; } })();
+  const PIXEL = window.CBPixel;
   function saveCart() { localStorage.setItem(CART_KEY, JSON.stringify(cart)); updateBadge(true); }
   // Une ligne = un article dans une couleur. Clé : « id » ou « id|couleur ».
   const lineKey = (id, color) => (color ? id + '|' + color : id);
@@ -263,6 +264,7 @@
     const line = findLine(lineKey(id, color));
     if (line) line.qty += add; else cart.push(color ? { id, color, qty: add } : { id, qty: add });
     saveCart();
+    if (PIXEL) PIXEL.trackItems('AddToCart', [{ id, price: p.price, qty: add }], p.price * add);
     renderDrawer();
     openDrawer();
   }
@@ -775,6 +777,7 @@
       btn.textContent = 'Envoi de la commande…';
       try {
         const id = await FIRE.placeOrder(order);
+        if (PIXEL) PIXEL.trackItems('Purchase', order.items, order.total, { eventID: id });
         // Gardé seulement pour la page de remerciement de ce client
         sessionStorage.setItem('casa_belhadj_last_order', JSON.stringify(Object.assign({ id }, order)));
         localStorage.setItem(CUST_KEY, JSON.stringify({ name: v.name, phone: v.phone, city: v.city, email: v.email, address: v.address }));
@@ -850,6 +853,18 @@
     else if (a === 'merci') view.innerHTML = viewThanks(b);
     else view.innerHTML = view404();
   }
+  // Événements Meta Pixel de la page affichée (boutique seulement)
+  function trackRoute([a, b = '']) {
+    if (!PIXEL) return;
+    PIXEL.track('PageView');
+    if (a === 'p') {
+      const p = getProd(b);
+      if (p && p.active !== false) PIXEL.trackItems('ViewContent', [{ id: p.id, price: p.price, qty: 1 }], p.price);
+    } else if (a === 'commande') {
+      const lines = cartLines();
+      if (lines.length) PIXEL.trackItems('InitiateCheckout', lines.map((l) => ({ id: l.id, price: l.p.price, qty: l.qty })), cartTotals().total);
+    }
+  }
   let wasAdmin = null;
   function router() {
     const r = currentRoute();
@@ -867,6 +882,7 @@
       $('#shop').hidden = false;
       document.title = DB.settings.shopName + ' — ' + (DB.settings.slogan || 'Maison & Intérieur');
       renderView();
+      trackRoute(r);
     }
     wasAdmin = isAdmin;
     window.scrollTo(0, 0);
