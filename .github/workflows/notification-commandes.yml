@@ -1,0 +1,30 @@
+name: Notification des commandes
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/notifier.sh', '.github/workflows/notification-commandes.yml']
+permissions:
+  contents: read
+concurrency:
+  group: notification-commandes
+jobs:
+  notifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: last.txt
+          key: commandes-
+          restore-keys: commandes-
+      - id: envoi
+        run: bash .github/notifier.sh
+      - if: steps.envoi.outputs.changed == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: last.txt
+          key: commandes-${{ steps.envoi.outputs.next }}-${{ github.run_id }}
