@@ -54,7 +54,7 @@
   const icon = (name) => `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${D.ICONS[name] || D.ICONS.box}</svg>`;
 
   /* ---------- Base de données locale ---------- */
-  const SEED_VERSION = 4; // à augmenter quand les articles de data.js changent
+  const SEED_VERSION = 5; // à augmenter quand les articles de data.js changent
   const DEMO_ID = /^p([1-9]|[12]\d|3[0-5])$/; // anciens articles de démonstration p1 à p35, supprimés
   // Les articles avec un « id » le gardent ; les autres sont numérotés p1, p2…
   function seedProducts() {
@@ -118,22 +118,40 @@
     save();
     return true;
   }
+  // Tant que Firestore n'a pas répondu, un article inconnu affiche « Chargement » et non « Page introuvable »
+  let catalogReady = false;
+  let missedView = ''; // fiche ouverte avant l'arrivée du catalogue : « ViewContent » envoyé après
   onFire(async (fire) => {
-    try {
-      const remote = await fire.loadCatalog();
-      if (!applyRemote(remote) || !$('#admin').hidden) return;
-      renderChrome();
-      // Ne pas effacer un formulaire de commande en cours de saisie
-      if (currentRoute()[0] !== 'commande') renderView();
-    } catch (e) { console.warn('Catalogue Firebase indisponible, affichage de la copie locale.', e); }
+    let changed = false;
+    try { changed = applyRemote(await fire.loadCatalog()); }
+    catch (e) { console.warn('Catalogue Firebase indisponible, affichage de la copie locale.', e); }
+    const waiting = !catalogReady;
+    catalogReady = true;
+    if (!$('#admin').hidden) return;
+    if (changed) renderChrome();
+    const r = currentRoute();
+    // Ne pas effacer un formulaire de commande en cours de saisie
+    if ((changed || waiting) && r[0] !== 'commande') renderView();
+    if (missedView && r[0] === 'p' && r[1] === missedView) trackProduct(missedView);
   });
-
+  // Connexion impossible : on cesse d'attendre après 10 s
+  setTimeout(() => {
+    if (catalogReady) return;
+    catalogReady = true;
+    const r = currentRoute();
+    if ($('#admin').hidden && r[0] === 'p' && !getProd(r[1])) renderView();
+  }, 10000);
   const getCat = (id) => DB.categories.find((c) => c.id === id);
   // Photo de la tuile : celle importée dans l'admin, sinon la photo par défaut
   const catPhoto = (c) => (c && (c.image || (D.CATEGORY_PHOTOS || {})[c.id])) || '';
   const getProd = (id) => DB.products.find((p) => p.id === id);
   const visibleProducts = () => DB.products.filter((p) => p.active !== false);
   const catName = (id) => (getCat(id) || {}).name || '—';
+  // Catégories montrées aux clients : celles qui ont au moins un article visible (retour automatique dès qu'un article arrive)
+  function shopCats() {
+    const list = DB.categories.filter((c) => visibleProducts().some((p) => p.category === c.id));
+    return list.length ? list : DB.categories;
+  }
 
   function money(n) {
     const v = Number(n) || 0;
@@ -359,7 +377,7 @@
       <a href="#/" class="logo" aria-label="Accueil">${logoHTML()}</a>
       <nav class="main-nav" aria-label="Catégories">
         <a href="#/" data-nav="home">Accueil</a>
-        ${DB.categories.map((c) => `<a href="#/c/${esc(c.id)}" data-nav="${esc(c.id)}">${esc(c.name)}</a>`).join('')}
+        ${shopCats().map((c) => `<a href="#/c/${esc(c.id)}" data-nav="${esc(c.id)}">${esc(c.name)}</a>`).join('')}
       </nav>
       <div class="header-actions">
         <form class="search" id="searchForm" role="search">${ui('search')}<input type="search" name="q" placeholder="Rechercher un article" aria-label="Rechercher"></form>
@@ -374,8 +392,8 @@
     const year = new Date().getFullYear();
     $('#siteFooter').innerHTML = `<div class="wrap">
       <div class="foot-grid">
-        <div><a href="#/" class="foot-logo">${logoFullHTML()}</a><p>${esc(s.slogan || '')}. Mobilier, électroménager, cuisine et décoration : tout pour la maison, dans un seul panier.</p></div>
-        <div><h4>Univers</h4><ul>${DB.categories.map((c) => `<li><a href="#/c/${esc(c.id)}">${esc(c.name)}</a></li>`).join('')}</ul></div>
+        <div><a href="#/" class="foot-logo">${logoFullHTML()}</a><p>${esc(s.slogan || '')}. Tables, chaises et rangements pour la maison, livrés partout en Tunisie.</p></div>
+        <div><h4>Univers</h4><ul>${shopCats().map((c) => `<li><a href="#/c/${esc(c.id)}">${esc(c.name)}</a></li>`).join('')}</ul></div>
         <div><h4>Contact</h4><ul>
           ${s.phone ? `<li><a href="tel:${esc(s.phone.replace(/\s/g, ''))}">${esc(s.phone)}</a></li>` : ''}
           ${s.whatsapp ? `<li><a href="https://wa.me/${esc(s.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">WhatsApp</a></li>` : ''}
@@ -422,7 +440,7 @@
     </section>`;
   function catChips(active) {
     return `<div class="chips">
-      ${DB.categories.map((c) => `<a href="#/c/${esc(c.id)}" class="chip ${c.id === active ? 'active' : ''}">${esc(c.name)}</a>`).join('')}
+      ${shopCats().map((c) => `<a href="#/c/${esc(c.id)}" class="chip ${c.id === active ? 'active' : ''}">${esc(c.name)}</a>`).join('')}
     </div>`;
   }
 
@@ -437,8 +455,8 @@
           <h1>Explorez nos univers</h1>
           <p>Un seul endroit, toutes vos envies.</p>
         </div>
-        <div class="univ-grid">
-          ${DB.categories.map((c) => {
+        <div class="univ-grid n${shopCats().length}">
+          ${shopCats().map((c) => {
             const photo = catPhoto(c);
             return `<a href="#/c/${esc(c.id)}" class="univ">
               <div class="univ-media" style="background:${esc(c.tint)}">${icon(c.icon)}${photo ? `<img src="${esc(photo)}" alt="${esc(c.name)}" onerror="this.remove()">` : ''}</div>
@@ -458,9 +476,10 @@
 
   /* ---------- Diaporama (accueil) ---------- */
   function sliderHTML() {
-    const slides = (D.SLIDES || []).filter((s) => getCat(s.cat));
+    const slides = (D.SLIDES || []).filter((s) => shopCats().some((c) => c.id === s.cat));
     if (!slides.length) return '';
     const n = String(slides.length).padStart(2, '0');
+    const shown = (s) => visibleProducts().some((p) => p.id === s.product);
     return `<section class="wrap section">
       <div class="slider" id="slider" aria-roledescription="carrousel" aria-label="Inspirations">
         ${slides.map((s, i) => `<article class="slide ${i === 0 ? 'active' : ''}" aria-hidden="${i !== 0}">
@@ -469,7 +488,7 @@
             <span class="slide-eyebrow">${esc(catName(s.cat))}<em>${String(i + 1).padStart(2, '0')} / ${n}</em></span>
             <h2>${esc(s.title)}</h2>
             <p>${esc(s.text)}</p>
-            <a class="btn" href="#/c/${esc(s.cat)}" tabindex="${i === 0 ? 0 : -1}">Découvrir la collection ${ui('arrow')}</a>
+            <a class="btn" href="${shown(s) ? '#/p/' + esc(s.product) : '#/c/' + esc(s.cat)}" tabindex="${i === 0 ? 0 : -1}">${shown(s) ? "Voir l'article" : 'Découvrir la collection'} ${ui('arrow')}</a>
           </div>
           <div class="slide-media"><img src="${esc(s.image)}" alt="${esc(s.title)}"></div>
         </article>`).join('')}
@@ -573,7 +592,7 @@
         <div class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Recherche</span></div>
         <h1>Recherche</h1>
         <form id="searchPage" style="margin-top:18px;max-width:520px;display:flex;gap:10px">
-          <input class="input" name="q" value="${esc(q)}" placeholder="Ex. canapé, four, vase…" autofocus>
+          <input class="input" name="q" value="${esc(q)}" placeholder="Ex. table, chaise, étagère…" autofocus>
           <button class="btn">Chercher</button>
         </form>
       </div>
@@ -585,6 +604,7 @@
   let pColor = '';
   function viewProduct(id) {
     const p = getProd(id);
+    if (!p && !catalogReady) return '<div class="wrap"><div class="empty" role="status"><h3>Chargement de l’article…</h3></div></div>';
     if (!p || p.active === false) return view404();
     const c = getCat(p.category);
     setActiveNav(p.category);
@@ -675,7 +695,7 @@
     setActiveNav('');
     const lines = cartLines();
     if (!lines.length) {
-      return `<div class="wrap"><div class="empty">${ui('bag')}<h3>Votre panier est vide</h3><p>Parcourez nos quatre univers et ajoutez vos articles.</p><a href="#/" class="btn">Choisir un univers</a></div></div>`;
+      return `<div class="wrap"><div class="empty">${ui('bag')}<h3>Votre panier est vide</h3><p>Parcourez nos univers et ajoutez vos articles.</p><a href="#/" class="btn">Choisir un univers</a></div></div>`;
     }
     return `<div class="wrap cart-page">
       <div class="page-head"><div class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Panier</span></div><h1>Votre panier</h1></div>
@@ -862,14 +882,17 @@
     else if (a === 'merci') view.innerHTML = viewThanks(b);
     else view.innerHTML = view404();
   }
+  function trackProduct(id) {
+    const p = getProd(id);
+    missedView = !p && !catalogReady ? id : '';
+    if (PIXEL && p && p.active !== false) PIXEL.trackItems('ViewContent', [{ id: p.id, price: p.price, qty: 1 }], p.price);
+  }
   // Événements Meta Pixel de la page affichée (boutique seulement)
   function trackRoute([a, b = '']) {
     if (!PIXEL) return;
     PIXEL.track('PageView');
-    if (a === 'p') {
-      const p = getProd(b);
-      if (p && p.active !== false) PIXEL.trackItems('ViewContent', [{ id: p.id, price: p.price, qty: 1 }], p.price);
-    } else if (a === 'commande') {
+    if (a === 'p') trackProduct(b);
+    else if (a === 'commande') {
       const lines = cartLines();
       if (lines.length) PIXEL.trackItems('InitiateCheckout', lines.map((l) => ({ id: l.id, price: l.p.price, qty: l.qty })), cartTotals().total);
     }

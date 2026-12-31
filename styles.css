@@ -109,6 +109,9 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
 .univers-head h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(40px, 5vw, 66px); line-height: 1; letter-spacing: -.01em; }
 .univers-head p { color: var(--muted); font-size: 15px; padding-bottom: 6px; }
 .univ-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.univ-grid.n1 { grid-template-columns: minmax(0, 620px); justify-content: center; }
+.univ-grid.n2 { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 1081px) { .univ-grid.n3 { grid-template-columns: repeat(3, 1fr); } }
 .univ { display: block; text-align: center; }
 .univ-media { position: relative; aspect-ratio: 405 / 310; overflow: hidden; display: grid; place-items: center; color: #3A362F; border-radius: 2px; }
 .univ-media svg { width: 42%; }

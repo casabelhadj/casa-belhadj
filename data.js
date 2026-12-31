@@ -53,59 +53,72 @@ window.CB_DATA = (function () {
   };
 
   const categories = [
-    { id: 'mobilier', name: 'Mobilier', tagline: 'Canapés, tables, lits et rangements', tint: '#EFE8DD', icon: 'sofa', image: '' },
+    { id: 'mobilier', name: 'Mobilier', tagline: 'Tables à manger, chaises et tables basses', tint: '#EFE8DD', icon: 'sofa', image: '' },
     { id: 'electromenager', name: 'Électroménager', tagline: 'Gros et petit électroménager', tint: '#E5EBE6', icon: 'fridge', image: '' },
-    { id: 'cuisine', name: 'Cuisine', tagline: 'Ustensiles, vaisselle et appareils', tint: '#F2E7E1', icon: 'pot', image: '' },
+    { id: 'cuisine', name: 'Cuisine', tagline: 'Étagères et rangements pour la cuisine', tint: '#F2E7E1', icon: 'pot', image: '' },
     { id: 'decoration', name: 'Décoration', tagline: 'Luminaires, textiles et objets', tint: '#E9E7EF', icon: 'vase', image: '' }
   ];
 
   // Photos par défaut des 4 tuiles (dossier images/). Remplaçables dans #admin → Catégories.
   const CATEGORY_PHOTOS = {
-    mobilier: 'images/cat-mobilier.jpg',
+    mobilier: 'images/table-ovale-bois-marron-2027.jpg',
     electromenager: 'images/cat-electromenager.jpg',
-    cuisine: 'images/cat-cuisine.jpg',
+    cuisine: 'images/element-cuisine-blanc-decore-2027.jpg',
     decoration: 'images/cat-decoration.jpg'
   };
 
-  // Diaporama de la page d'accueil (photos enregistrées dans le dossier images/)
+  // Diaporama de la page d'accueil : seulement de vraies photos d'articles vendus.
+  // « product » (facultatif) : le bouton ouvre cet article au lieu de la catégorie.
   const SLIDES = [
-    { cat: 'mobilier', title: 'Un salon qui vous ressemble', text: 'Canapés, fauteuils et tables basses aux lignes douces pour un intérieur chaleureux.', image: 'images/slide-mobilier.jpg' },
-    { cat: 'cuisine', title: 'L’art de recevoir', text: 'Vaisselle, verres et ustensiles pour des tables qui donnent envie de se retrouver.', image: 'images/slide-cuisine.jpg' },
-    { cat: 'electromenager', title: 'Le confort au quotidien', text: 'Fours, réfrigérateurs et petits appareils fiables, pensés pour vous simplifier la vie.', image: 'images/slide-electromenager.jpg' },
-    { cat: 'decoration', title: 'Les détails qui changent tout', text: 'Vases, bougies et objets choisis pour donner du caractère à chaque pièce.', image: 'images/slide-decoration.jpg' }
+    { cat: 'mobilier', title: 'Une table pour toute la famille', text: 'Tables pliantes avec 4 ou 6 chaises, en bois ou capitonnées. Quatre couleurs au choix.', image: 'images/table-ovale-bois-marron-2027.jpg' },
+    { cat: 'cuisine', product: 'element-cuisine', title: 'Une cuisine bien rangée', text: 'Un élément à 3 étagères pour la vaisselle, les casseroles et les petits appareils.', image: 'images/element-cuisine-blanc-decore-2027.jpg' },
+    { cat: 'mobilier', product: 'table-basse-marron', title: 'Un salon chaleureux', text: 'Table basse de 120 × 70 cm, plateau effet bois marron et pieds en métal.', image: 'images/table-basse-marron-salon-2027.jpg' },
+    { cat: 'mobilier', product: 'table-ronde-capitonne', title: 'Idéale pour les petits espaces', text: 'Table ronde pliante de 90 cm avec 4 chaises capitonnées.', image: 'images/table-ronde-capitonne-beige-2027.jpg' }
   ];
 
-  // Tables pliantes. Seulement de vraies photos : une couleur pas encore photographiée montre
-  // la photo d'une autre couleur (« shown » = couleur visible sur la photo) et la page le précise.
+  // Articles de départ : affichés en attendant Firestore, à garder identiques au catalogue de l'admin.
   const HEX = { Noir: '#3A3A3C', Marron: '#6B4A38', Beige: '#D8C6A8', Blanc: '#F1F2EF' };
-  const color = (name, image, shown) => Object.assign({ name, hex: HEX[name], image: image || '' }, shown ? { shown } : {});
-  const onlyWhite = () => [color('Blanc'), color('Noir', '', 'Blanc'), color('Marron', '', 'Blanc'), color('Beige', '', 'Blanc')];
-  const table = (o) => Object.assign({ category: 'mobilier', price: 0, stock: 10, icon: 'table', featured: true }, o);
+  const color = (name, image) => ({ name, hex: HEX[name], image });
+  const photo = (id, name) => `images/${id}-${name.toLowerCase()}-2027.jpg`;
+  const colors = (id, names) => names.map((name) => color(name, photo(id, name)));
+  const item = (o) => Object.assign({ category: 'mobilier', stock: 50, icon: 'table', featured: true, image: o.colors ? o.colors[0].image : '' }, o);
 
   const products = [
-    table({
-      id: 'table-ovale-bois', name: 'Table à manger pliante 140 × 80 cm + 6 chaises en bois',
-      image: 'images/table-ovale-bois-noir.jpg', gallery: ['images/chaise-bois.jpg'],
-      colors: [color('Noir'), color('Blanc', 'images/table-ovale-bois-blanc.jpg'), color('Marron', '', 'Noir'), color('Beige', 'images/table-ovale-bois-blanc.jpg', 'Blanc')],
-      description: 'Table à manger ovale pliante de 140 × 80 cm avec 6 chaises à assise en bois. Plateau et assises en MDF stratifié effet marbre, structure en métal. La table se plie pour gagner de la place.'
+    item({
+      id: 'table-basse-marron', name: 'Table basse 120 × 70 cm marron', price: 108, icon: 'coffeetable',
+      image: 'images/table-basse-marron-2027.jpg',
+      gallery: ['images/table-basse-marron-dessus-2027.jpg', 'images/table-basse-marron-salon-2027.jpg'],
+      description: 'Table basse rectangulaire, plateau effet bois marron et pieds en métal. Longueur 120 cm, largeur 70 cm, hauteur 29 cm.'
     }),
-    table({
-      id: 'table-ovale-capitonne', name: 'Table à manger pliante 140 × 80 cm + 6 chaises capitonnées',
-      image: 'images/chaise-capitonnee.jpg', gallery: ['images/table-ovale-plateau.jpg', 'images/chaise-capitonnee-2.jpg'],
-      colors: onlyWhite(),
-      description: 'Table à manger ovale pliante de 140 × 80 cm avec 6 chaises à assise capitonnée. Plateau en MDF stratifié effet marbre, structure en métal. La table se plie pour gagner de la place.'
+    item({
+      id: 'element-cuisine', name: 'Élément de cuisine 3 étagères 60 × 40 × 80 cm', price: 189, category: 'cuisine', icon: 'shelf',
+      colors: colors('element-cuisine', ['Blanc', 'Marron', 'Beige']),
+      gallery: ['images/element-cuisine-blanc-decore-2027.jpg', 'images/element-cuisine-marron-decore-2027.jpg', 'images/element-cuisine-beige-decore-2027.jpg'],
+      description: 'Élément de cuisine à 3 étagères, structure noire. Hauteur 80 cm, largeur 60 cm, profondeur 40 cm. Pratique pour ranger la vaisselle, les casseroles et les petits appareils. Les objets de décoration ne sont pas inclus.'
     }),
-    table({
-      id: 'table-ronde-bois', name: 'Table à manger pliante ronde 90 cm + 4 chaises en bois',
-      image: 'images/table-ronde-bois-blanc.jpg', gallery: ['images/chaise-bois.jpg', 'images/table-ronde-pliee.jpg'],
-      colors: onlyWhite(),
-      description: 'Table à manger ronde pliante de 90 cm de diamètre avec 4 chaises à assise en bois. Plateau et assises en MDF stratifié effet marbre, structure en métal. La table se plie pour gagner de la place.'
+    item({
+      id: 'table-ovale-bois', name: 'Table à manger pliante 140 × 80 cm + 6 chaises en bois', price: 400,
+      colors: colors('table-ovale-bois', ['Noir', 'Blanc', 'Marron', 'Beige']).map((c) => (c.name === 'Blanc' ? color('Blanc', 'images/table-ovale-bois-blanc.jpg') : c)),
+      gallery: ['images/chaise-bois.jpg'],
+      description: 'Table à manger ovale pliante de 140 × 80 cm avec 6 chaises à assise en bois. Plateau et assises en MDF stratifié effet marbre (noir et blanc) ou effet bois (marron et beige), structure en métal. La table se plie pour gagner de la place.'
     }),
-    table({
-      id: 'table-ronde-capitonne', name: 'Table à manger pliante ronde 90 cm + 4 chaises capitonnées',
-      image: 'images/table-ronde-capitonne-blanc.jpg', gallery: ['images/chaise-capitonnee.jpg', 'images/table-ronde-pliee.jpg'],
-      colors: onlyWhite(),
-      description: 'Table à manger ronde pliante de 90 cm de diamètre avec 4 chaises à assise capitonnée. Plateau en MDF stratifié effet marbre, structure en métal. La table se plie pour gagner de la place.'
+    item({
+      id: 'table-ovale-capitonne', name: 'Table à manger pliante 140 × 80 cm + 6 chaises capitonnées', price: 460,
+      colors: colors('table-ovale-capitonne', ['Blanc', 'Noir', 'Marron', 'Beige']),
+      gallery: ['images/table-ovale-plateau.jpg', 'images/chaise-capitonnee-2.jpg', 'images/chaise-capitonnee.jpg'],
+      description: 'Table à manger ovale pliante de 140 × 80 cm avec 6 chaises à assise capitonnée. Plateau en MDF stratifié effet marbre (noir et blanc) ou effet bois (marron et beige), structure en métal. La table se plie pour gagner de la place.'
+    }),
+    item({
+      id: 'table-ronde-bois', name: 'Table à manger pliante ronde 90 cm + 4 chaises en bois', price: 310,
+      colors: colors('table-ronde-bois', ['Blanc', 'Noir', 'Marron', 'Beige']),
+      gallery: ['images/chaise-bois.jpg', 'images/table-ronde-pliee.jpg'],
+      description: 'Table à manger ronde pliante de 90 cm de diamètre avec 4 chaises à assise en bois. Plateau et assises en MDF stratifié effet marbre (noir et blanc) ou effet bois (marron et beige), structure en métal. La table se plie pour gagner de la place.'
+    }),
+    item({
+      id: 'table-ronde-capitonne', name: 'Table à manger pliante ronde 90 cm + 4 chaises capitonnées', price: 340,
+      colors: colors('table-ronde-capitonne', ['Blanc', 'Noir', 'Marron', 'Beige']),
+      gallery: ['images/chaise-capitonnee.jpg', 'images/table-ronde-pliee.jpg'],
+      description: 'Table à manger ronde pliante de 90 cm de diamètre avec 4 chaises à assise capitonnée. Plateau en MDF stratifié effet marbre (noir et blanc) ou effet bois (marron et beige), structure en métal. La table se plie pour gagner de la place.'
     })
   ];
 
