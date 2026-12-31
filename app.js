@@ -286,6 +286,20 @@
     renderDrawer();
     openDrawer();
   }
+  // « Commander maintenant » : met la quantité choisie dans le panier (sans la doubler) et ouvre la commande
+  function buyNow(id, qty = 1, color = '') {
+    const p = getProd(id);
+    if (!p) return;
+    const line = findLine(lineKey(id, color));
+    const before = line ? line.qty : 0;
+    const q = Math.min(qty, p.stock - (qtyOf(id) - before));
+    if (q <= 0) return toast('Quantité maximale disponible atteinte', 'error');
+    if (line) line.qty = q; else cart.push(color ? { id, color, qty: q } : { id, qty: q });
+    saveCart();
+    renderDrawer();
+    if (PIXEL && q > before) PIXEL.trackItems('AddToCart', [{ id, price: p.price, qty: q - before }], p.price * (q - before));
+    location.hash = '#/commande';
+  }
   function setQty(key, q) {
     const line = findLine(key);
     if (!line) return;
@@ -640,10 +654,11 @@
           <div class="stock-line">${stockTxt}</div>
           <div class="buy-row">
             <div class="qty"><button id="pqMinus" aria-label="Diminuer">−</button><span id="pqVal">1</span><button id="pqPlus" aria-label="Augmenter">+</button></div>
-            <button class="btn" id="pAdd" ${p.stock <= 0 ? 'disabled' : ''}>${ui('bag')} Ajouter au panier</button>
+            <button class="btn btn-ghost" id="pAdd" ${p.stock <= 0 ? 'disabled' : ''}>${ui('bag')} Ajouter au panier</button>
+            <button class="btn buy-now" id="pBuy" ${p.stock <= 0 ? 'disabled' : ''}>Commander maintenant ${ui('arrow')}</button>
           </div>
           <div class="perk-list">
-            <div>${ui('truck')} Livraison à domicile${Number(DB.settings.freeShippingFrom) > 0 ? ` — offerte dès ${money(DB.settings.freeShippingFrom)}` : ''}</div>
+            <div>${ui('truck')} Livraison à domicile sous 48 à 72 h${Number(DB.settings.freeShippingFrom) > 0 ? ` — offerte dès ${money(DB.settings.freeShippingFrom)}` : ''}</div>
             <div>${ui('cash')} Paiement à la livraison</div>
             <div>${ui('shield')} Ouvrez et vérifiez votre colis avant de payer</div>
             <div>${ui('bag')} Ajoutez aussi des articles d'autres univers au même panier</div>
@@ -660,6 +675,7 @@
     $('#pqMinus').addEventListener('click', () => { pq = Math.max(1, pq - 1); upd(); });
     $('#pqPlus').addEventListener('click', () => { pq = Math.min(Math.max(1, p.stock), pq + 1); upd(); });
     $('#pAdd').addEventListener('click', () => addToCart(p.id, pq, pColor));
+    $('#pBuy').addEventListener('click', () => buyNow(p.id, pq, pColor));
     const thumbs = $$('.thumbs [data-photo]');
     const show = (html, btn) => {
       $('#pMedia').innerHTML = html;
@@ -725,13 +741,10 @@
             <div class="field"><label for="f-name">Nom et prénom *</label><input class="input" id="f-name" name="name" autocomplete="name" value="${esc(c.name)}"><span class="err"></span></div>
             <div class="field"><label for="f-phone">Téléphone *</label><input class="input" id="f-phone" name="phone" type="tel" autocomplete="tel" value="${esc(c.phone)}"><span class="err"></span></div>
           </div>
-          <div class="row2">
-            <div class="field"><label for="f-city">Ville *</label><select class="select" id="f-city" name="city" autocomplete="address-level1">
+          <div class="field"><label for="f-city">Ville *</label><select class="select" id="f-city" name="city" autocomplete="address-level1">
               <option value="">Choisissez votre gouvernorat</option>
               ${GOVERNORATES.map((g) => `<option ${g === c.city ? 'selected' : ''}>${esc(g)}</option>`).join('')}
             </select><span class="err"></span></div>
-            <div class="field"><label for="f-email">E-mail (facultatif)</label><input class="input" id="f-email" name="email" type="email" autocomplete="email" value="${esc(c.email)}"><span class="err"></span></div>
-          </div>
           <div class="field"><label for="f-address">Adresse de livraison *</label><input class="input" id="f-address" name="address" autocomplete="street-address" value="${esc(c.address)}"><span class="err"></span></div>
           <div class="field"><label for="f-note">Remarque (facultatif)</label><textarea class="input" id="f-note" name="note" placeholder="Étage, horaires de livraison, précisions…"></textarea></div>
           <h3 class="form-title">Paiement</h3>
@@ -763,7 +776,6 @@
       if (v.phone.replace(/\D/g, '').length < 8) errors.phone = 'Numéro de téléphone invalide.';
       if (!GOVERNORATES.includes(v.city)) errors.city = 'Veuillez choisir votre gouvernorat.';
       if (v.address.length < 5) errors.address = 'Veuillez indiquer une adresse complète.';
-      if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) errors.email = 'Adresse e-mail invalide.';
       $$('.field', form).forEach((f) => {
         const input = $('input,select,textarea', f);
         const err = $('.err', f);
@@ -782,7 +794,7 @@
       const now = new Date().toISOString();
       const order = {
         date: now,
-        customer: { name: v.name, phone: v.phone, city: v.city, email: v.email, address: v.address },
+        customer: { name: v.name, phone: v.phone, city: v.city, email: '', address: v.address },
         note: v.note,
         items: lines.map((l) => ({ id: l.p.id, name: lineName(l), color: l.color, category: l.p.category, price: l.p.price, qty: l.qty })),
         subtotal: t.sub, shipping: t.ship, total: t.total,
@@ -802,7 +814,7 @@
         if (PIXEL) PIXEL.trackItems('Purchase', order.items, order.total, { eventID: id });
         // Gardé seulement pour la page de remerciement de ce client
         sessionStorage.setItem('casa_belhadj_last_order', JSON.stringify(Object.assign({ id }, order)));
-        localStorage.setItem(CUST_KEY, JSON.stringify({ name: v.name, phone: v.phone, city: v.city, email: v.email, address: v.address }));
+        localStorage.setItem(CUST_KEY, JSON.stringify({ name: v.name, phone: v.phone, city: v.city, address: v.address }));
         cart = [];
         saveCart();
         renderDrawer();
@@ -862,6 +874,19 @@
     return `<div class="wrap"><div class="empty">${ui('search')}<h3>Page introuvable</h3><p>Cet article ou cette page n'existe plus.</p><a href="#/" class="btn">Retour à l'accueil</a></div></div>`;
   }
 
+  // Bouton WhatsApp flottant : sur une fiche, le message contient déjà l'article
+  function updateWhatsapp([a, b = '']) {
+    const el = $('#waFloat');
+    const num = (DB.settings.whatsapp || '').replace(/\D/g, '');
+    el.hidden = !num;
+    if (!num) return;
+    const p = a === 'p' ? getProd(b) : null;
+    const txt = p && p.active !== false
+      ? `Bonjour, je suis intéressé(e) par : ${p.name} (${p.price} ${DB.settings.currency})\n${location.origin}/#/p/${encodeURIComponent(p.id)}`
+      : `Bonjour ${DB.settings.shopName}, j'ai une question.`;
+    el.href = `https://wa.me/${num}?text=${encodeURIComponent(txt)}`;
+  }
+
   /* ---------- Routeur ---------- */
   function currentRoute() {
     const h = location.hash.replace(/^#\/?/, '');
@@ -869,6 +894,7 @@
   }
   function renderView() {
     const [a, b = ''] = currentRoute();
+    updateWhatsapp([a, b]);
     const view = $('#view');
     if (!a) { view.innerHTML = viewHome(); mountSlider(); }
     else if (a === 'c') { view.innerHTML = viewCategory(b); mountCategory(b); }
