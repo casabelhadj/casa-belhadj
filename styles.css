@@ -103,6 +103,13 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
 .hero h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(38px, 5.4vw, 62px); line-height: 1.04; letter-spacing: -.01em; }
 .hero .lead { color: var(--muted); max-width: 540px; margin: 18px auto 0; font-size: 16px; }
 
+/* Couverture (la même que sur la page Facebook) */
+.home-cover { display: block; margin-top: 24px; border-radius: 14px; overflow: hidden; }
+.home-cover img { display: block; width: 100%; height: auto; }
+@media (max-width: 600px) {
+  .home-cover { margin-top: 14px; }
+  .home-cover img { height: 200px; object-fit: cover; object-position: 8% 50%; }
+}
 /* "Explorez nos univers" — les 4 catégories */
 .univers { padding-top: 44px; }
 .univers-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 30px; }

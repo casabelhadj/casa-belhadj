@@ -465,6 +465,7 @@
     const featured = visibleProducts().filter((p) => p.featured);
     const list = (featured.length ? featured : visibleProducts().slice().sort((a, b) => b.createdAt - a.createdAt)).slice(0, 8);
     return `
+      <div class="wrap"><a class="home-cover" href="#/c/mobilier"><img src="images/couverture-2027.jpg" width="1459" height="540" fetchpriority="high" alt="Casa Belhadj, tout pour votre maison"></a></div>
       <section class="wrap univers">
         <div class="univers-head">
           <h1>Explorez nos univers</h1>
