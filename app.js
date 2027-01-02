@@ -414,6 +414,7 @@
           ${s.email ? `<li><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></li>` : ''}
           ${s.address ? `<li>${esc(s.address)}</li>` : ''}
           <li>Paiement à la livraison</li>
+          <li><a href="#/retours">Échange et retour</a></li>
         </ul></div>
       </div>
       <div class="foot-bottom"><span>© ${year} ${esc(s.shopName)}. Tous droits réservés.</span><span>Livraison · Paiement à la livraison · Service client</span></div>
@@ -661,6 +662,7 @@
             <div>${ui('truck')} Livraison à domicile sous 48 à 72 h${Number(DB.settings.freeShippingFrom) > 0 ? ` — offerte dès ${money(DB.settings.freeShippingFrom)}` : ''}</div>
             <div>${ui('cash')} Paiement à la livraison</div>
             <div>${ui('shield')} Ouvrez et vérifiez votre colis avant de payer</div>
+            <div>${ui('check')} <span>Arrivé cassé ? Échange à notre charge. <a class="link" href="#/retours">En savoir plus</a></span></div>
             <div>${ui('bag')} Ajoutez aussi des articles d'autres univers au même panier</div>
           </div>
         </div>
@@ -869,6 +871,25 @@
       </div>
     </div>`;
   }
+  function viewReturns() {
+    setActiveNav('');
+    const num = (DB.settings.whatsapp || '').replace(/\D/g, '');
+    const wa = num ? `https://wa.me/${num}?text=${encodeURIComponent("Bonjour, j'ai un problème avec ma commande n° ")}` : '';
+    return `<div class="wrap">
+      <div class="page-head"><div class="crumbs"><a href="#/">Accueil</a><span>/</span><span>Échange et retour</span></div><h1>Échange et retour</h1></div>
+      <div class="box info-page">
+        <h3>À la livraison</h3>
+        <p>Ouvrez votre colis et vérifiez votre article avant de payer.</p>
+        <h3>Article arrivé cassé</h3>
+        <p><b>Nous l'échangeons à notre charge.</b> Vous ne payez rien pour l'échange.</p>
+        <h3>Autre raison</h3>
+        <p>Dites-nous ce qui s'est passé avec l'article et pourquoi vous souhaitez le rendre ou l'échanger. Nous étudions chaque demande et nous vous proposons une solution.</p>
+        <h3>Comment faire ?</h3>
+        <p>Contactez-nous avec votre numéro de commande, une photo de l'article et une courte explication${DB.settings.phone ? ` : <a class="link" href="tel:${esc(DB.settings.phone.replace(/\s/g, ''))}">${esc(DB.settings.phone)}</a>` : ''}.</p>
+        ${wa ? `<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">${ui('chat')} Nous écrire sur WhatsApp</a>` : ''}
+      </div>
+    </div>`;
+  }
   function view404() {
     setActiveNav('');
     return `<div class="wrap"><div class="empty">${ui('search')}<h3>Page introuvable</h3><p>Cet article ou cette page n'existe plus.</p><a href="#/" class="btn">Retour à l'accueil</a></div></div>`;
@@ -906,6 +927,7 @@
     else if (a === 'panier') view.innerHTML = viewCart();
     else if (a === 'commande') { view.innerHTML = viewCheckout(); mountCheckout(); }
     else if (a === 'merci') view.innerHTML = viewThanks(b);
+    else if (a === 'retours') view.innerHTML = viewReturns();
     else view.innerHTML = view404();
   }
   function trackProduct(id) {

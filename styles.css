@@ -237,6 +237,13 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
 .buy-row { display: flex; gap: 12px; flex-wrap: wrap; }
 .buy-row #pAdd { flex: 1; }
 .buy-row .buy-now { flex: 1 0 100%; height: 52px; font-size: 15px; }
+/* Pages d'information */
+.info-page { max-width: 760px; }
+.info-page h3 { font-size: 18px; font-weight: 500; margin: 26px 0 6px; }
+.info-page h3:first-child { margin-top: 0; }
+.info-page p { color: var(--muted); font-size: 15px; line-height: 1.6; }
+.info-page p b { color: var(--text); font-weight: 500; }
+.info-page .btn { margin-top: 24px; }
 /* Bouton WhatsApp flottant (sous le panier et les fenêtres) */
 .wa-float { position: fixed; right: 20px; bottom: 20px; z-index: 45; display: flex; align-items: center; gap: 9px; height: 52px; padding: 0 20px 0 16px; border-radius: 999px; background: #0F7A41; color: #fff; font-size: 15px; font-weight: 500; box-shadow: 0 8px 24px rgba(33, 31, 27, .22); transition: background .2s; }
 .wa-float:hover { background: #0B6234; }
